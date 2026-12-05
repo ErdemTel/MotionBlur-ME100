@@ -2,6 +2,10 @@
 
 A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (our SLAM device) through a test booth while two independent variables are changed: **environment brightness** (booth LED) and **motion in the environment** (stepper-driven rollers that scroll printed sheets on the walls). The goal is to measure how the camera's visual–inertial odometry (VIO) degrades under each condition.
 
+## Why VIO and SLAM matter
+
+A robot has to know where it is before it can navigate, map, or manipulate. GPS fails indoors and motion capture needs a fixed lab, so drones, mobile robots, and AR headsets estimate their own motion onboard with SLAM. VIO is the light, cheap core of many SLAM systems: it fuses a camera with an IMU. Its weak points are exactly our two variables: low light leaves the camera too few features to track, and moving scenery breaks the assumption that the world is static. Quantifying those failures is the first step toward correcting them.
+
 ## Why two ESP32s
 
 - **ESP32 1 – Arm** (Adafruit ESP32-S3 TFT Feather): drives the SO-101 follower (teleoperated from a leader arm on the laptop), reads the sensors, and timestamps everything on one clock.
