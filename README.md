@@ -4,17 +4,17 @@ A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (
 
 ## Overview
 
-Any machine that navigates on its own, whether an aerial courier or a factory manipulator, needs a running estimate of its own position. A common way to get one is to pair a camera with an inertial sensor: the robot follows how visual features slide across consecutive images, fuses that with accelerometer and gyroscope data, and integrates the result into a trajectory. This is visual-inertial odometry (VIO).
+Robots that move on their own, like drones or warehouse arms, have to keep track of their position. Many use visual-inertial odometry (VIO): a camera follows patterns in the scene across images, a motion sensor measures turning and acceleration, and together they tell the robot how far it has moved.
 
-The method assumes the surroundings hold still and stay evenly lit. Dim the room or set part of the scene in motion, and the position estimate starts to wander off.
+VIO works best when the scene is still and well lit. Dim light or moving objects make its position estimate drift.
 
-MotionBlur is an automated test booth that measures where that failure begins and what triggers it. On a fixed timetable, the booth either scrolls its printed wall sheets or steps the ceiling light through brightness levels, and it reports each change, stamped with its time, to the ESP32 running the robot arm.
+MotionBlur is an automated booth for testing this. On a set schedule, it either scrolls the patterned sheets on its walls or changes the ceiling light, and sends each change, with its time, to the ESP32 that runs our robot arm.
 
-That arm carries the camera. Reading every joint angle and running forward kinematics yields where the camera really went, which serves as ground truth. The arm's ESP32 sets this against the trajectory the camera reports for itself, and the mismatch between them is the drift.
+The camera is mounted on that arm. From the arm's joint angles (forward kinematics) we know the camera's true path. The ESP32 compares it with the path the camera estimates for itself, and the difference is the drift.
 
-Whenever the drift exceeds a set limit, an LED mounted on the arm switches on, so a tracking failure is visible the instant it happens.
+If the drift grows past a set limit, an LED on the arm turns on, so a tracking failure is visible right away.
 
-All measurements are recorded against a single clock, so each scene change can be lined up with the drift that followed, revealing which conditions VIO cannot handle.
+Every reading is saved on the same clock, so each change in the booth can be matched with the drift it caused, showing which conditions VIO can't handle.
 
 ## Why VIO and SLAM matter
 
