@@ -2,6 +2,20 @@
 
 A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (our SLAM device) through an automated test booth while two independent variables are changed: **environment brightness** (booth LED) and **motion in the environment** (stepper-driven rollers that scroll printed sheets on the walls). The goal is to measure how the camera's visual–inertial odometry (VIO) degrades under each condition.
 
+## Overview
+
+Any machine that navigates on its own, whether an aerial courier or a factory manipulator, needs a running estimate of its own position. A common way to get one is to pair a camera with an inertial sensor: the robot follows how visual features slide across consecutive images, fuses that with accelerometer and gyroscope data, and integrates the result into a trajectory. This is visual-inertial odometry (VIO).
+
+The method assumes the surroundings hold still and stay evenly lit. Dim the room or set part of the scene in motion, and the position estimate starts to wander off.
+
+Slam101 is an automated test booth that measures where that failure begins and what triggers it. On a fixed timetable, the booth either scrolls its printed wall sheets or steps the ceiling light through brightness levels, and it reports each change, stamped with its time, to the ESP32 running the robot arm.
+
+That arm carries the camera. Reading every joint angle and running forward kinematics yields where the camera really went, which serves as ground truth. The arm's ESP32 sets this against the trajectory the camera reports for itself, and the mismatch between them is the drift.
+
+Whenever the drift exceeds a set limit, an LED mounted on the arm switches on, so a tracking failure is visible the instant it happens.
+
+All measurements are recorded against a single clock, so each scene change can be lined up with the drift that followed, revealing which conditions VIO cannot handle.
+
 ## Why VIO and SLAM matter
 
 A robot has to know where it is before it can navigate, map, or manipulate. GPS fails indoors and motion capture needs a fixed lab, so drones, mobile robots, and AR headsets estimate their own motion onboard with SLAM. VIO is the light, cheap core of many SLAM systems: it fuses a camera with an IMU. Its weak points are exactly our two variables: low light leaves the camera too few features to track, and moving scenery breaks the assumption that the world is static. Quantifying those failures is the first step toward correcting them.
