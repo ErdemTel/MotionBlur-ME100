@@ -35,6 +35,7 @@ A robot has to know where it is before it can navigate, map, or manipulate. GPS 
 
 - **Booth LED** (12 V strip via XY-MOS PWM, booth ESP32): sets environment brightness.
 - **Roller step motors** (3 × TB6600, booth ESP32): scroll the wall sheets to put motion in the scene.
+- **SO-101 follower servos** (6 × Feetech STS3215, arm ESP32): move the camera through the booth, copying the leader arm by teleoperation. Their built-in encoders are the joint encoders listed above.
 - **Arm LED** (on the camera mount, arm ESP32): lights up when VIO is degraded, i.e. when the camera's own displacement and the arm's FK displacement differ by more than 3 cm, or VIO stops.
 
 ## Files
