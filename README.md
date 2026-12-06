@@ -34,10 +34,10 @@ A robot has to know where it is before it can navigate, map, or manipulate. GPS 
 | `ESP32_2_Booth/` | `main.py` | LED brightness loop (5 s per level) and roller up/down cycle, reported over ESP-NOW |
 | | `rollers.py` | Roller calibration and positioning (`calib.json` on the board) |
 | | `roller_led_test.py` | Motor and LED hardware test |
-| `Mighty/` | `mighty_uart.lua` | Runs on the camera: sends VIO poses and VIO state over UART |
-| `Laptop/` | `leader_teleop.py` | Reads the leader arm, streams it to the arm ESP32, saves the CSVs |
+| `Supporting_Files/Mighty/` | `mighty_uart.lua` | Runs on the camera: sends VIO poses and VIO state over UART |
+| `Supporting_Files/Laptop/` | `leader_teleop.py` | Reads the leader arm, streams it to the arm ESP32, saves the CSVs |
 | | `sts.py` | Same servo driver, imported by `leader_teleop.py` |
 
-Save each ESP32 folder to its board (MicroPython, `main.py` auto-starts; tap RESET then BOOT within 2 s to reach the REPL), and `mighty_uart.lua` in the Mighty's code editor. Run `python leader_teleop.py --leader COMx --esp COMy`, hold the arm still for 1 s to anchor, then teleop.
+Save each ESP32 folder to its board (MicroPython, `main.py` auto-starts; tap RESET then BOOT within 2 s to reach the REPL), and `mighty_uart.lua` in the Mighty's code editor (see the READMEs in `Supporting_Files/`). Run `python leader_teleop.py --leader COMx --esp COMy`, hold the arm still for 1 s to anchor, then teleop.
 
 **Output:** `run_<date>_<time>.csv`, one row per VIO pose: camera displacement, arm displacement, lux, roller status, timestamp, gap, arm LED. `_events.csv` logs every LED, roller, VIO-state and arm-LED change on the same clock.
