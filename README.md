@@ -1,4 +1,4 @@
-# Slam101
+# MotionBlur
 
 A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (our SLAM device) through an automated test booth while two independent variables are changed: **environment brightness** (booth LED) and **motion in the environment** (stepper-driven rollers that scroll printed sheets on the walls). The goal is to measure how the camera's visual–inertial odometry (VIO) degrades under each condition.
 
@@ -8,7 +8,7 @@ Any machine that navigates on its own, whether an aerial courier or a factory ma
 
 The method assumes the surroundings hold still and stay evenly lit. Dim the room or set part of the scene in motion, and the position estimate starts to wander off.
 
-Slam101 is an automated test booth that measures where that failure begins and what triggers it. On a fixed timetable, the booth either scrolls its printed wall sheets or steps the ceiling light through brightness levels, and it reports each change, stamped with its time, to the ESP32 running the robot arm.
+MotionBlur is an automated test booth that measures where that failure begins and what triggers it. On a fixed timetable, the booth either scrolls its printed wall sheets or steps the ceiling light through brightness levels, and it reports each change, stamped with its time, to the ESP32 running the robot arm.
 
 That arm carries the camera. Reading every joint angle and running forward kinematics yields where the camera really went, which serves as ground truth. The arm's ESP32 sets this against the trajectory the camera reports for itself, and the mismatch between them is the drift.
 
