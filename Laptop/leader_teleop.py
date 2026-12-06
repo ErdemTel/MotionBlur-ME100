@@ -32,57 +32,135 @@ class SerialUART:
         return self.s.write(b)
 
 
-class RunLogger:
-    """Writes the arm ESP32's LUX/LED lines to CSV on one unwrapped clock.
+class MightyBridge:
+    """Reads the Mighty over USB with the official SDK (as the slam101 research repo does) and
+    turns its poses and VIO states into the same lines mighty_uart.lua sends over UART:
+        POSE,<timestamp_ns>,<seq>,x,y,z,qx,qy,qz,qw,<confidence>
+        VIO,<code>,<name>,<confidence>,<degraded_flags>,<features>
+    SDK callbacks run on the SDK's thread, so lines are queued; the main loop writes them."""
 
-    All times come from the arm ESP32's time.ticks_us(), which wraps every
-    2**30 us (~17.9 min); arm_t_s keeps counting across wraps.
-    Columns: kind, arm_t_s, value (lux or LED %), seq, booth_ms, rep
+    NAMES = {0: "off", 1: "initializing", 2: "tracking", 3: "degraded", 4: "lost", 5: "low_light", 6: "recovering"}
+
+    def __init__(self, url=None):
+        import queue
+
+        import mighty_sdk
+
+        self.q = queue.Queue(maxsize=2000)
+        self.seq = 0
+        self.poses = 0
+        device = mighty_sdk.MightyWebDevice(base_url=url)
+        self.client = mighty_sdk.MightyClient(device, auto_reconnect=False, loopclosure=False)
+        self.client.on_pose(self._on_pose)
+        self.client.on_vio_state(self._on_vio)
+        self.client.connect()
+        time.sleep(1.0)
+        r = self.client.start_vio()          # answers ok=false if VIO already runs: harmless
+        print("Mighty start_vio:", r.get("ok") if isinstance(r, dict) else r)
+        r = self.client.set_loop_closure_enabled(False)
+        print("Mighty loop closure off:", r.get("ok") if isinstance(r, dict) else r)
+
+    def _put(self, line):
+        try:
+            self.q.put_nowait(line)
+        except Exception:
+            pass                              # queue full: drop rather than block the SDK thread
+
+    def _on_pose(self, p):
+        if not p.get("is_public") or p.get("pose_type") != "body":
+            return
+        pos = p.get("position_m")
+        if not pos:
+            return
+        q = p.get("orientation_xyzw") or (0.0, 0.0, 0.0, 1.0)
+        self.seq = p.get("sequence", self.seq + 1)
+        self.poses += 1
+        self._put("POSE,%d,%d,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.2f\n" % (
+            int(p["timestamp_ns"]), self.seq, pos[0], pos[1], pos[2], q[0], q[1], q[2], q[3],
+            float(p.get("confidence", -1.0))))
+
+    def _on_vio(self, s):
+        code = s.get("state")
+        if code is None:
+            return
+        self._put("VIO,%d,%s,%.2f,%d,%d\n" % (
+            code, self.NAMES.get(code, str(code)), float(s.get("pose_confidence") or 0.0),
+            int(s.get("degraded_reason_flags") or 0), int(s.get("feature_count") or 0)))
+
+    def drain(self, esp):
+        out = []
+        while True:
+            try:
+                out.append(self.q.get_nowait())
+            except Exception:
+                break
+        if out:
+            esp.write("".join(out).encode())
+
+
+class RunLogger:
+    """Writes what the arm ESP32 prints into two CSVs. Every time is the arm ESP32's clock
+    (microseconds since it booted, never wraps), so rows and events line up exactly.
+
+    <name>.csv         one row per Mighty VIO pose (~60 Hz), the main dataset
+    <name>_events.csv  every lux reading, booth LED / roller change, phase and arm-LED change
     """
 
-    WRAP = 1 << 30
+    ROW_HEADER = "cam_disp_m,arm_disp_m,lux,roller_status,t_s,gap_m,arm_led\n"
 
     def __init__(self, path):
-        self.path = path
-        self.f = open(path, "w", newline="")
-        self.f.write("kind,arm_t_s,value,seq,booth_ms,rep\n")
-        self.offset = 0
-        self.prev = None
+        base = path[:-4] if path.endswith(".csv") else path
+        self.path, self.ev_path = base + ".csv", base + "_events.csv"
+        self.f = open(self.path, "w", newline="")
+        self.f.write(self.ROW_HEADER)
+        self.ev = open(self.ev_path, "w", newline="")
+        self.ev.write("kind,t_s,value,seq,booth_ms,rep,note\n")
         self.rows = 0
-        print("Logging LUX/LED rows to", path)
-
-    def _t(self, t_us):
-        if self.prev is not None:
-            if t_us < self.prev - self.WRAP // 2:      # wrapped forward
-                self.offset += self.WRAP
-            elif t_us > self.prev + self.WRAP // 2:    # late row from before a wrap
-                return (t_us + self.offset - self.WRAP) / 1e6
-        self.prev = t_us
-        return (t_us + self.offset) / 1e6
+        print("Logging to", self.path, "and", self.ev_path)
 
     def handle(self, s):
         f = s.split(",")
+        k = f[0]
         try:
-            if f[0] == "LUX" and len(f) == 3:
-                self.f.write(f"LUX,{self._t(int(f[1])):.6f},{f[2]},,,\n")
-            elif f[0] == "LED" and len(f) == 6:
-                t = self._t(int(f[1]))
-                self.f.write(f"LED,{t:.6f},{f[3]},{f[2]},{f[4]},{f[5]}\n")
-                late = "" if f[5] == "0" else f"  (heard on re-send {f[5]}, timestamp is late)"
-                print(f"[booth] LED {f[3]}% (seq {f[2]}) at arm t={t:.3f} s{late}")
+            if k == "ROW" and len(f) == 24:
+                t = int(f[1]) / 1e6
+                roll = {"1": "Moving up", "-1": "Moving down", "0": "Stationary"}.get(f[15], "Unknown")
+                self.f.write(",".join([f[4], f[8], f[14], roll, f"{t:.6f}", f[12], f[13]]) + "\n")
+                self.rows += 1
+            elif k == "LUX" and len(f) == 3:
+                self.ev.write(f"LUX,{int(f[1]) / 1e6:.6f},{f[2]},,,,\n")
+            elif k in ("LED", "ROLL") and len(f) == 6:
+                t = int(f[1]) / 1e6
+                self.ev.write(f"{k},{t:.6f},{f[3]},{f[2]},{f[4]},{f[5]},\n")
+                what = f"LED {f[3]}%" if k == "LED" else "rollers " + {"1": "Moving up", "-1": "Moving down"}.get(f[3], "Stationary")
+                late = "" if f[5] == "0" else f"  (heard on re-send {f[5]}: timestamp late)"
+                print(f"[booth] {what} at t={t:.3f} s{late}")
+            elif k == "VIO" and len(f) == 7:
+                t = int(f[1]) / 1e6
+                self.ev.write(f"VIO,{t:.6f},{f[2]},,,,{f[3]} conf={f[4]} degraded_flags={f[5]} features={f[6]}\n")
+                print(f"[camera] VIO {f[3]} (confidence {f[4]}, degraded flags {f[5]}, features {f[6]}) at t={t:.3f} s")
+            elif k == "PHASE" and len(f) == 4:
+                t = int(f[1]) / 1e6
+                self.ev.write(f"PHASE,{t:.6f},{f[2]},,,,{f[3]}\n")
+                print(f"[arm] phase {f[2]} ({f[3]}) at t={t:.3f} s")
+            elif k == "ARMLED" and len(f) == 4:
+                t = int(f[1]) / 1e6
+                self.ev.write(f"ARMLED,{t:.6f},{f[2]},,,,{f[3]}\n")
+                print(f"[arm] LED {'ON' if f[2] == '1' else 'off'} ({f[3]}) at t={t:.3f} s")
             else:
                 return False
         except ValueError:
             return False
-        self.rows += 1
         return True
 
     def flush(self):
         self.f.flush()
+        self.ev.flush()
 
     def close(self):
         self.f.close()
-        print(f"Saved {self.rows} rows to {self.path}")
+        self.ev.close()
+        print(f"Saved {self.rows} pose rows to {self.path} (events in {self.ev_path})")
 
 
 def main():
@@ -91,6 +169,9 @@ def main():
     ap.add_argument("--esp", required=True, help="ESP32 port, e.g. COM7")
     ap.add_argument("--hz", type=float, default=50)
     ap.add_argument("--log", default=None, help="CSV file (default run_<date>_<time>.csv)")
+    ap.add_argument("--mighty", action="store_true",
+                    help="forward the Mighty (USB, official SDK) to the ESP32 instead of the UART wire")
+    ap.add_argument("--mighty-url", default=None, help="Mighty address if auto-discovery fails")
     a = ap.parse_args()
 
     leader = Bus(SerialUART(a.leader, 1_000_000))
@@ -105,6 +186,7 @@ def main():
     cal = "C," + ",".join(f"{lo},{hi}" for lo, hi in zip(mins, maxs)) + "\n"
 
     logger = RunLogger(a.log or time.strftime("run_%Y%m%d_%H%M%S.csv"))
+    bridge = MightyBridge(a.mighty_url) if a.mighty else None
     last_flush = 0.0
 
     period = 1.0 / a.hz
@@ -122,6 +204,9 @@ def main():
             if t0 - last_cal > 1.0:  # resend so an ESP32 reset recovers
                 esp.write(cal.encode())
                 last_cal = t0
+
+            if bridge is not None:
+                bridge.drain(esp)
 
             q = leader.read_positions(IDS)
             if None in q:

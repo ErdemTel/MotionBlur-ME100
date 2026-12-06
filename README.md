@@ -21,20 +21,23 @@ A robot has to know where it is before it can navigate, map, or manipulate. GPS 
 
 - **Booth LED** (12 V strip via XY-MOS PWM, booth ESP32): sets environment brightness.
 - **Roller step motors** (3 × TB6600, booth ESP32): scroll the wall sheets to put motion in the scene.
-- **Arm LED** (on the camera mount, arm ESP32): lights up when VIO is degraded, e.g. when motion is detected or light is too low.
+- **Arm LED** (on the camera mount, arm ESP32): lights up when VIO is degraded, i.e. when the camera's own displacement and the arm's FK displacement differ by more than 3 cm, or VIO stops.
 
 ## Files
 
 | Folder | File | Role |
 |---|---|---|
-| `ESP32_1_Arm/` | `main.py` | Follower teleop, BH1750 readings, timestamps booth events |
+| `ESP32_1_Arm/` | `main.py` | Teleop, joint FK vs Mighty VIO comparison, BH1750, arm LED, timestamps everything |
+| | `fk.py` | SO-101 forward kinematics (same URDF as the slam101 research repo) |
 | | `sts.py` | Feetech STS3215 servo bus driver |
-| `ESP32_2_Booth/` | `main.py` | LED brightness sweep (5 s per level) + ESP-NOW broadcast |
+| | `test_mighty.py` | Checks the Mighty UART link (run from Thonny) |
+| `ESP32_2_Booth/` | `main.py` | LED brightness loop (5 s per level) and roller up/down cycle, reported over ESP-NOW |
 | | `rollers.py` | Roller calibration and positioning (`calib.json` on the board) |
 | | `roller_led_test.py` | Motor and LED hardware test |
-| `Laptop/` | `leader_teleop.py` | Reads the leader arm, streams it to the arm ESP32, saves the timestamped CSV |
+| `Mighty/` | `mighty_uart.lua` | Runs on the camera: sends VIO poses and VIO state over UART |
+| `Laptop/` | `leader_teleop.py` | Reads the leader arm, streams it to the arm ESP32, saves the CSVs |
 | | `sts.py` | Same servo driver, imported by `leader_teleop.py` |
 
-Save each ESP32 folder to its board (MicroPython, `main.py` auto-starts; tap RESET then BOOT within 2 s to reach the REPL). Run teleop with `python leader_teleop.py --leader COMx --esp COMy`.
+Save each ESP32 folder to its board (MicroPython, `main.py` auto-starts; tap RESET then BOOT within 2 s to reach the REPL), and `mighty_uart.lua` in the Mighty's code editor. Run `python leader_teleop.py --leader COMx --esp COMy`, hold the arm still for 1 s to anchor, then teleop.
 
-**Status:** teleop, the booth LED sweep, and lux/LED-change logging on one clock work. Next: Mighty VIO over UART, joint-angle logging, roller motion runs, and the Arm LED trigger.
+**Output:** `run_<date>_<time>.csv`, one row per VIO pose: camera displacement, arm displacement, lux, roller status, timestamp, gap, arm LED. `_events.csv` logs every LED, roller, VIO-state and arm-LED change on the same clock.
