@@ -8,7 +8,7 @@ Robots that move on their own, like drones or warehouse arms, have to keep track
 
 VIO works best when the scene is still and well lit. Dim light or moving objects make its position estimate drift.
 
-MotionBlur is an automated booth for testing this. On a set schedule, it either scrolls the patterned sheets on its walls or changes the ceiling light, and sends each change, with its time, to the ESP32 that runs our robot arm.
+MotionBlur is an automated booth for testing this. On a set schedule, it scrolls the patterned sheets on its walls and changes the ceiling light, so the camera sees each condition alone and in combination. It sends every change, with its time, to the ESP32 that runs our robot arm.
 
 The camera is mounted on that arm. From the arm's joint angles (forward kinematics) we know the camera's true path. The ESP32 compares it with the path the camera estimates for itself, and the difference is the drift.
 
