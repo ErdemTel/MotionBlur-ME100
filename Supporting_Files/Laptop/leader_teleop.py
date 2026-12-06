@@ -33,7 +33,7 @@ class SerialUART:
 
 
 class MightyBridge:
-    """Reads the Mighty over USB with the official SDK (as the slam101 research repo does) and
+    """Reads the Mighty over USB with the official SDK (as the MotionBlur research repo does) and
     turns its poses and VIO states into the same lines mighty_uart.lua sends over UART:
         POSE,<timestamp_ns>,<seq>,x,y,z,qx,qy,qz,qw,<confidence>
         VIO,<code>,<name>,<confidence>,<degraded_flags>,<features>

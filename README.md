@@ -42,7 +42,7 @@ A robot has to know where it is before it can navigate, map, or manipulate. GPS 
 | Folder | File | Role |
 |---|---|---|
 | `ESP32_1_Arm/` | `main.py` | Teleop, joint FK vs Mighty VIO comparison, BH1750, arm LED, timestamps everything |
-| | `fk.py` | SO-101 forward kinematics (same URDF as the slam101 research repo) |
+| | `fk.py` | SO-101 forward kinematics (same URDF as the MotionBlur research repo) |
 | | `sts.py` | Feetech STS3215 servo bus driver |
 | | `test_mighty.py` | Checks the Mighty UART link (run from Thonny) |
 | `ESP32_2_Booth/` | `main.py` | LED brightness loop (5 s per level) and roller up/down cycle, reported over ESP-NOW |

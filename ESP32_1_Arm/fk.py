@@ -1,6 +1,6 @@
 # fk.py - SO-101 forward kinematics in plain Python (MicroPython-safe, no numpy).
 # Joint origins copied from TheRobotStudio SO-ARM100 Simulation/SO101/so101_new_calib.urdf
-# (sha256 3a65d2d3...022c), the same URDF the slam101 research repo uses. Every joint
+# (sha256 3a65d2d3...022c), the same URDF the MotionBlur research repo uses. Every joint
 # turns about its local z axis. Angles follow LeRobot use_degrees: 0 = middle of the
 # calibrated range:  deg = (raw - (range_min + range_max) / 2) * 360 / 4095
 
