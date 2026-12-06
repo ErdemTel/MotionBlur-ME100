@@ -1,6 +1,6 @@
 # MotionBlur
 
-A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (our SLAM device) through an automated test booth while two independent variables are changed: **environment brightness** (booth LED) and **motion in the environment** (stepper-driven rollers that scroll printed sheets on the walls). The goal is to measure how the camera's visual–inertial odometry (VIO) degrades under each condition.
+A training setup for SLAM enhancement. An SO-101 arm moves a **Mighty Camera** (our SLAM device) through an automated test booth while two independent variables are changed: **environment brightness** (booth LED) and **motion in the environment** (stepper-driven rollers that scroll printed sheets on the walls). The goal is to measure how the camera's visual–inertial odometry (VIO) degrades under different combinations of conditions in an automated schedule.
 
 ## Overview
 
