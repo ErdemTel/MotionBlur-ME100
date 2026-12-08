@@ -20,7 +20,7 @@ python leader_teleop.py --leader COM7 --esp COM9
 
 **Output**
 
-- `run_<date>_<time>.csv`: one row per VIO pose with `cam_disp_m, arm_disp_m, lux, roller_status, t_s, gap_m, arm_led`.
+- `run_<date>_<time>.csv`: one row per VIO pose with `cam_disp_m, arm_disp_m, lux, booth_light_pct, roller_status, t_s, gap_m, arm_led`.
 - `run_<date>_<time>_events.csv`: every lux reading and every booth LED, roller, VIO-state, phase and arm-LED change.
 
 All times are the arm ESP32's clock in seconds, so the two files line up.

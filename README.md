@@ -55,4 +55,4 @@ A robot has to know where it is before it can navigate, map, or manipulate. GPS 
 
 Save each ESP32 folder to its board (MicroPython, `main.py` auto-starts; tap RESET then BOOT within 2 s to reach the REPL), and `mighty_uart.lua` in the Mighty's code editor (see the READMEs in `Supporting_Files/`). Run `python leader_teleop.py --leader COMx --esp COMy`, hold the arm still for 1 s to anchor, then teleop.
 
-**Output:** `run_<date>_<time>.csv`, one row per VIO pose: camera displacement, arm displacement, lux, roller status, timestamp, gap, arm LED. `_events.csv` logs every LED, roller, VIO-state and arm-LED change on the same clock.
+**Output:** `run_<date>_<time>.csv`, one row per VIO pose: camera displacement, arm displacement, lux, booth light level, roller status, timestamp, gap, arm LED. `_events.csv` logs every LED, roller, VIO-state and arm-LED change on the same clock.

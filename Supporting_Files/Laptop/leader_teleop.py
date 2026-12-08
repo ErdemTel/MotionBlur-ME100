@@ -106,7 +106,7 @@ class RunLogger:
     <name>_events.csv  every lux reading, booth LED / roller change, phase and arm-LED change
     """
 
-    ROW_HEADER = "cam_disp_m,arm_disp_m,lux,roller_status,t_s,gap_m,arm_led\n"
+    ROW_HEADER = "cam_disp_m,arm_disp_m,lux,booth_light_pct,roller_status,t_s,gap_m,arm_led\n"
 
     def __init__(self, path):
         base = path[:-4] if path.endswith(".csv") else path
@@ -125,7 +125,8 @@ class RunLogger:
             if k == "ROW" and len(f) == 24:
                 t = int(f[1]) / 1e6
                 roll = {"1": "Moving up", "-1": "Moving down", "0": "Stationary"}.get(f[15], "Unknown")
-                self.f.write(",".join([f[4], f[8], f[14], roll, f"{t:.6f}", f[12], f[13]]) + "\n")
+                light = "" if f[16] == "-1" else f[16]       # booth ceiling LED %, empty until heard
+                self.f.write(",".join([f[4], f[8], f[14], light, roll, f"{t:.6f}", f[12], f[13]]) + "\n")
                 self.rows += 1
             elif k == "LUX" and len(f) == 3:
                 self.ev.write(f"LUX,{int(f[1]) / 1e6:.6f},{f[2]},,,,\n")
